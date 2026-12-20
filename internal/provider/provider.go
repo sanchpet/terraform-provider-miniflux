@@ -16,8 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-
-	miniflux "miniflux.app/v2/client"
 )
 
 // requestTimeout is generous because creating a feed with the crawler enabled
@@ -45,7 +43,7 @@ func (p *minifluxProvider) Metadata(_ context.Context, _ provider.MetadataReques
 
 func (p *minifluxProvider) Schema(_ context.Context, _ provider.SchemaRequest, resp *provider.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "Manage the categories, feeds and user settings of a Miniflux instance.",
+		Description: "Manage the users, categories, feeds and user settings of a Miniflux instance.",
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
 				Optional:    true,
@@ -106,7 +104,7 @@ func (p *minifluxProvider) Configure(ctx context.Context, req provider.Configure
 		return
 	}
 
-	client := miniflux.NewClientWithOptions(endpoint, auth, miniflux.WithHTTPClient(&http.Client{Timeout: requestTimeout}))
+	client := newAPIClient(endpoint, *auth, &http.Client{Timeout: requestTimeout})
 	resp.ResourceData = client
 	resp.DataSourceData = client
 }
@@ -114,13 +112,13 @@ func (p *minifluxProvider) Configure(ctx context.Context, req provider.Configure
 // resolveAuth picks exactly one authentication method, or nil when there is none.
 // The server rejects a request carrying an invalid API key even if its basic auth
 // is valid, so a stale $MINIFLUX_API_KEY must not override an explicit username.
-func resolveAuth(cfg providerModel, getenv func(string) string) miniflux.Option {
+func resolveAuth(cfg providerModel, getenv func(string) string) *credentials {
 	apiKey := cfg.APIKey.ValueString()
 	if apiKey == "" && cfg.Username.ValueString() == "" && cfg.Password.ValueString() == "" {
 		apiKey = getenv("MINIFLUX_API_KEY")
 	}
 	if apiKey != "" {
-		return miniflux.WithAPIKey(apiKey)
+		return &credentials{apiKey: apiKey}
 	}
 
 	username := firstNonEmpty(cfg.Username.ValueString(), getenv("MINIFLUX_USERNAME"))
@@ -128,11 +126,11 @@ func resolveAuth(cfg providerModel, getenv func(string) string) miniflux.Option 
 	if username == "" || password == "" {
 		return nil
 	}
-	return miniflux.WithCredentials(username, password)
+	return &credentials{username: username, password: password}
 }
 
 func (p *minifluxProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{NewCategoryResource, NewFeedResource, NewUserSettingsResource}
+	return []func() resource.Resource{NewCategoryResource, NewFeedResource, NewUserResource, NewUserSettingsResource}
 }
 
 func (p *minifluxProvider) DataSources(_ context.Context) []func() datasource.DataSource {
