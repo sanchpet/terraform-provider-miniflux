@@ -1,0 +1,33 @@
+# Throwaway Miniflux for the acceptance tests; started and removed by them.
+services:
+  postgres:
+    image: postgres:18-alpine
+    command: ["postgres", "-c", "fsync=off"]
+    environment:
+      POSTGRES_USER: miniflux
+      POSTGRES_PASSWORD: miniflux
+    tmpfs: ["/var/lib/postgresql"]
+    healthcheck:
+      # TCP, because the image runs a socket-only server while it initialises.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "miniflux"]
+      interval: 1s
+      retries: 60
+
+  miniflux:
+    image: ghcr.io/miniflux/miniflux:${MINIFLUX_VERSION:-2.3.5}
+    depends_on:
+      postgres: {condition: service_healthy}
+    ports: ["127.0.0.1:${MINIFLUX_PORT:-8080}:8080"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    environment:
+      DATABASE_URL: postgres://miniflux:miniflux@postgres/miniflux?sslmode=disable
+      RUN_MIGRATIONS: "1"
+      CREATE_ADMIN: "1"
+      ADMIN_USERNAME: admin
+      ADMIN_PASSWORD: test-password
+      DISABLE_SCHEDULER_SERVICE: "1"
+      FETCHER_ALLOW_PRIVATE_NETWORKS: "1"
+    healthcheck:
+      test: ["CMD", "/usr/bin/miniflux", "-healthcheck", "auto"]
+      interval: 1s
+      retries: 60
