@@ -12,20 +12,18 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-
-	miniflux "miniflux.app/v2/client"
 )
 
 // baseResource carries the API client shared by every resource.
-type baseResource struct{ client *miniflux.Client }
+type baseResource struct{ client *apiClient }
 
 func (r *baseResource) Configure(_ context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	if req.ProviderData == nil {
 		return
 	}
-	client, ok := req.ProviderData.(*miniflux.Client)
+	client, ok := req.ProviderData.(*apiClient)
 	if !ok {
-		resp.Diagnostics.AddError("Unexpected provider data", fmt.Sprintf("expected *client.Client, got %T", req.ProviderData))
+		resp.Diagnostics.AddError("Unexpected provider data", fmt.Sprintf("expected *apiClient, got %T", req.ProviderData))
 		return
 	}
 	r.client = client
