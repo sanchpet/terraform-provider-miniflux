@@ -6,8 +6,6 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
-
-	miniflux "miniflux.app/v2/client"
 )
 
 func TestRulesRoundTrip(t *testing.T) {
@@ -68,7 +66,7 @@ func TestResolveAuth(t *testing.T) {
 				_, _ = w.Write([]byte("{}"))
 			}))
 			defer server.Close()
-			if _, err := miniflux.NewClientWithOptions(server.URL, auth).Me(); err != nil {
+			if _, err := newAPIClient(server.URL, *auth, server.Client()).Me(); err != nil {
 				t.Fatal(err)
 			}
 			username, password, _ := got.BasicAuth()
