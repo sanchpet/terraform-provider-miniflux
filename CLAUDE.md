@@ -8,7 +8,8 @@ The provider maps the Terraform lifecycle onto the REST API; transport and types
 
 - `internal/provider/provider.go`: provider schema, credentials, resource registry. A new resource is a new file registered here.
 - `internal/provider/common.go`: what resources share (client wiring, the 404 check, entry rule conversion).
-- `internal/provider/{category,feed,user_settings}_resource.go`: one resource each.
+- `internal/provider/api.go`: the client the resources use: the official one plus a request it cannot make.
+- `internal/provider/{category,feed,user,user_settings}_resource.go`: one resource each.
 
 ### API behaviour the provider works around
 
@@ -18,7 +19,8 @@ The provider maps the Terraform lifecycle onto the REST API; transport and types
 4. An endpoint that is not Miniflux answers 404 to everything. A 404 counts as "deleted" only after `/v1/me` succeeds.
 5. An invalid API key is rejected even when valid basic auth is sent along, so only one method is sent.
 6. The web page saves multi-line fields with CRLF. Values that differ only in line endings are equal.
-7. IDs start over in an emptied database. A feed whose URL and title both differ from the state is another feed: it is left alone and the declared one is created.
+7. IDs start over in an emptied database. A feed whose URL and title both differ from the state is another feed: it is left alone and the declared one is created. The same goes for a user whose username and OpenID Connect ID both differ.
+8. `openid_connect_id` is accepted only when a user is created; a later update ignores it and still answers with success. Changing it therefore replaces the user. `CreateUser` of the official client does not send it, hence `createUser`.
 
 A feed option left out of the configuration resets to its default. A user setting left out is not managed.
 
