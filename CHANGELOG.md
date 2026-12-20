@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/sanchpet/terraform-provider-miniflux/compare/v0.1.0...v0.2.0) (2026-12-20)
+
+
+### Features
+
+* add the miniflux_user resource ([#5](https://github.com/sanchpet/terraform-provider-miniflux/issues/5)) ([1f0faf8](https://github.com/sanchpet/terraform-provider-miniflux/commit/1f0faf856b08c6e3ff8dd84e34519e66f0ef699f))
+
 ## 0.1.0 (2026-12-20)
 
 
