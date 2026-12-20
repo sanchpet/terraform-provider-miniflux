@@ -132,7 +132,7 @@ func resolveAuth(cfg providerModel, getenv func(string) string) miniflux.Option 
 }
 
 func (p *minifluxProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{NewCategoryResource}
+	return []func() resource.Resource{NewCategoryResource, NewFeedResource}
 }
 
 func (p *minifluxProvider) DataSources(_ context.Context) []func() datasource.DataSource {
